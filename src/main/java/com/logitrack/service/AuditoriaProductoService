@@ -1,0 +1,25 @@
+package com.logitrack.service;
+
+import com.logitrack.model.AuditoriaProducto;
+import com.logitrack.repository.AuditoriaProductoRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+public class AuditoriaProductoService {
+
+    private final AuditoriaProductoRepository repository;
+
+    public AuditoriaProductoService(AuditoriaProductoRepository repository) {
+        this.repository = repository;
+    }
+
+    @Transactional(readOnly = true)
+    public List<AuditoriaProducto> listar(Long productoId) {
+        return productoId == null
+                ? repository.findAllByOrderByFechaCambioDescIdDesc()
+                : repository.findByProductoIdOrderByFechaCambioDescIdDesc(productoId);
+    }
+}
