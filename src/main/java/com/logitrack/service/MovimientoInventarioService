@@ -1,0 +1,131 @@
+package com.logitrack.service;
+
+import com.logitrack.dto.request.MovimientoInventarioRequest;
+import com.logitrack.dto.response.MovimientoInventarioResponse;
+import com.logitrack.exception.BusinessRuleException;
+import com.logitrack.exception.ResourceNotFoundException;
+import com.logitrack.model.AuditoriaProducto;
+import com.logitrack.model.Bodega;
+import com.logitrack.model.MovimientoInventario;
+import com.logitrack.model.Producto;
+import com.logitrack.model.TipoMovimientoInventario;
+import com.logitrack.repository.AuditoriaProductoRepository;
+import com.logitrack.repository.BodegaRepository;
+import com.logitrack.repository.MovimientoInventarioRepository;
+import com.logitrack.repository.ProductoRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+@Service
+public class MovimientoInventarioService {
+
+    private final MovimientoInventarioRepository movimientoRepository;
+    private final AuditoriaProductoRepository auditoriaRepository;
+    private final ProductoRepository productoRepository;
+    private final BodegaRepository bodegaRepository;
+
+    public MovimientoInventarioService(MovimientoInventarioRepository movimientoRepository,
+                                       AuditoriaProductoRepository auditoriaRepository,
+                                       ProductoRepository productoRepository,
+                                       BodegaRepository bodegaRepository) {
+        this.movimientoRepository = movimientoRepository;
+        this.auditoriaRepository = auditoriaRepository;
+        this.productoRepository = productoRepository;
+        this.bodegaRepository = bodegaRepository;
+    }
+
+    
+    @Transactional
+    public MovimientoInventarioResponse registrar(MovimientoInventarioRequest req) {
+        TipoMovimientoInventario tipo = req.getTipo();
+        int cantidad = req.getCantidad();
+
+        if (tipo != TipoMovimientoInventario.AJUSTE && cantidad <= 0) {
+            throw new BusinessRuleException("La cantidad debe ser mayor a 0 para ENTRADA y SALIDA");
+        }
+
+        // Bloqueo de la fila del producto: evita que dos movimientos simultáneos pisen el stock
+        Producto producto = productoRepository.findByIdForUpdate(req.getProductoId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Producto no encontrado con id " + req.getProductoId()));
+
+        Bodega bodega = null;
+        if (req.getBodegaId() != null) {
+            bodega = bodegaRepository.findById(req.getBodegaId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Bodega no encontrada con id " + req.getBodegaId()));
+        }
+
+        int stockAnterior = producto.getStock();
+        int stockNuevo = calcularStockNuevo(tipo, producto, stockAnterior, cantidad);
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        // Auditoría: solo si el stock realmente cambió
+        if (stockNuevo != stockAnterior) {
+            producto.setStock(stockNuevo);
+            productoRepository.save(producto);
+
+            auditoriaRepository.save(new AuditoriaProducto(
+                    null,
+                    producto.getId(),
+                    "stock",
+                    String.valueOf(stockAnterior),
+                    String.valueOf(stockNuevo),
+                    ahora));
+        }
+
+        MovimientoInventario m = new MovimientoInventario();
+        m.setTipo(tipo);
+        m.setCantidad(cantidad);
+        m.setFecha(ahora);
+        m.setProducto(producto);
+        m.setBodega(bodega);
+        m.setDescripcion(req.getDescripcion());
+
+        return aRespuesta(movimientoRepository.save(m));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MovimientoInventarioResponse> listar(Long productoId, Long bodegaId) {
+        return movimientoRepository.buscar(productoId, bodegaId)
+                .stream().map(this::aRespuesta).toList();
+    }
+
+    private int calcularStockNuevo(TipoMovimientoInventario tipo, Producto p, int stockAnterior, int cantidad) {
+        return switch (tipo) {
+            case ENTRADA -> {
+                long suma = (long) stockAnterior + cantidad;
+                if (suma > Integer.MAX_VALUE) {
+                    throw new BusinessRuleException("La entrada supera el stock máximo permitido");
+                }
+                yield (int) suma;
+            }
+            case SALIDA -> {
+                if (stockAnterior < cantidad) {
+                    throw new BusinessRuleException("Stock insuficiente para '" + p.getNombre()
+                            + "': disponible " + stockAnterior + ", solicitado " + cantidad);
+                }
+                yield stockAnterior - cantidad;
+            }
+            case AJUSTE -> cantidad; 
+        };
+    }
+
+    private MovimientoInventarioResponse aRespuesta(MovimientoInventario m) {
+        Bodega b = m.getBodega();
+        return new MovimientoInventarioResponse(
+                m.getId(),
+                m.getTipo(),
+                m.getCantidad(),
+                m.getFecha(),
+                m.getProducto().getId(),
+                m.getProducto().getNombre(),
+                b != null ? b.getId() : null,
+                b != null ? b.getNombre() : null,
+                m.getDescripcion());
+    }
+}
