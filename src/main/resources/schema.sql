@@ -53,3 +53,23 @@ CREATE TABLE IF NOT EXISTS auditorias (
     valores_anteriores TEXT,
     valores_nuevos TEXT
 );
+CREATE TABLE IF NOT EXISTS movimientos_inventario (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    tipo VARCHAR(20) NOT NULL,
+    cantidad INT NOT NULL,
+    fecha DATETIME NOT NULL,
+    producto_id BIGINT NOT NULL,
+    bodega_id BIGINT NULL,
+    descripcion VARCHAR(255) NULL,
+    FOREIGN KEY (producto_id) REFERENCES productos(id),
+    FOREIGN KEY (bodega_id) REFERENCES bodegas(id)
+);
+
+CREATE TABLE IF NOT EXISTS auditoria_producto (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    producto_id BIGINT NOT NULL,
+    campo_modificado VARCHAR(100) NOT NULL,
+    valor_anterior VARCHAR(255),
+    valor_nuevo VARCHAR(255),
+    fecha_cambio DATETIME NOT NULL
+);
