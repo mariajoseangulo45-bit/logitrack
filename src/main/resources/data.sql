@@ -21,3 +21,13 @@ INSERT INTO detalle_movimiento (movimiento_id, producto_id, cantidad) VALUES
 (1, 1, 100),
 (2, 2, 20),
 (3, 3, 10);
+
+INSERT INTO movimientos_inventario (tipo, cantidad, fecha, producto_id, bodega_id, descripcion) VALUES
+('ENTRADA', 50, '2024-05-05 08:00:00', 1, 1, 'Reposición de cajas'),
+('SALIDA',  12, '2024-05-06 11:30:00', 2, 2, 'Despacho a cliente'),
+('AJUSTE',   5, '2024-05-07 16:45:00', 4, 3, 'Ajuste por inventario físico');
+
+INSERT INTO auditoria_producto (producto_id, campo_modificado, valor_anterior, valor_nuevo, fecha_cambio) VALUES
+(1, 'stock', '100', '150', '2024-05-05 08:00:00'),
+(2, 'stock', '20',  '8',   '2024-05-06 11:30:00'),
+(4, 'stock', '9',   '5',   '2024-05-07 16:45:00');
