@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>LogiTrack 🌸</title>
+  <link rel="stylesheet" href="estilos.css" />
+</head>
+<body>
+  <header>
+    <h1>🌸 LogiTrack 🌸</h1>
+    <p class="sub">Gestión de bodegas y auditorías</p>
+    <div id="barra" class="topbar oculto">
+      <span id="quien"></span>
+      <button class="secundario" onclick="salir()">Salir</button>
+    </div>
+  </header>
+
+  <!-- LOGIN / REGISTRO -->
+  <section id="auth-section" class="card" style="max-width:700px">
+    <h2>Iniciar sesión</h2>
+    <input id="username" placeholder="Usuario" />
+    <input id="password" type="password" placeholder="Contraseña" />
+    <select id="rol">
+      <option value="EMPLEADO">EMPLEADO</option>
+      <option value="ADMIN">ADMIN</option>
+    </select>
+    <div class="botones">
+      <button onclick="login()">Entrar</button>
+      <button class="secundario" onclick="registrar()">Registrarme</button>
+    </div>
+    <p id="msg-auth" class="msg"></p>
+  </section>
+
+  <!-- PANEL PRINCIPAL -->
+  <main id="panel" class="oculto">
+    <nav class="botones tabs">
+      <button data-tab="bodegas" onclick="mostrarTab('bodegas')">Bodegas</button>
+      <button data-tab="productos" onclick="mostrarTab('productos')">Productos</button>
+      <button data-tab="movimientos" onclick="mostrarTab('movimientos')">Movimientos</button>
+      <button data-tab="usuarios" data-admin class="oculto" onclick="mostrarTab('usuarios')">Usuarios</button>
+      <button data-tab="auditorias" data-admin class="oculto" onclick="mostrarTab('auditorias')">Auditorías</button>
+      <button data-tab="resumen" data-admin class="oculto" onclick="mostrarTab('resumen')">Resumen</button>
+    </nav>
+
+    <div id="aviso" class="aviso oculto"></div>
+
+    <!-- BODEGAS -->
+    <section id="tab-bodegas" class="tab oculto">
+      <div class="card">
+        <h2 id="b-titulo">Nueva bodega</h2>
+        <input type="hidden" id="b-id" />
+        <div class="grid">
+          <input id="b-nombre" placeholder="Nombre" />
+          <input id="b-ubicacion" placeholder="Ubicación" />
+          <input id="b-capacidad" type="number" min="1" placeholder="Capacidad" />
+          <input id="b-encargado" placeholder="Encargado" />
+        </div>
+        <div class="botones">
+          <button onclick="guardarBodega()">Guardar</button>
+          <button class="secundario" onclick="limpiarBodega()">Cancelar / Nueva</button>
+        </div>
+      </div>
+      <div class="card"><h2>Bodegas</h2><div id="tabla-bodegas"></div></div>
+    </section>
+
+    <!-- PRODUCTOS -->
+    <section id="tab-productos" class="tab oculto">
+      <div class="card">
+        <h2 id="p-titulo">Nuevo producto</h2>
+        <input type="hidden" id="p-id" />
+        <div class="grid">
+          <input id="p-nombre" placeholder="Nombre" />
+          <input id="p-categoria" placeholder="Categoría" />
+          <input id="p-stock" type="number" min="0" placeholder="Stock" />
+          <input id="p-precio" type="number" min="0" step="0.01" placeholder="Precio" />
+        </div>
+        <div class="botones">
+          <button onclick="guardarProducto()">Guardar</button>
+          <button class="secundario" onclick="limpiarProducto()">Cancelar / Nuevo</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Productos</h2>
+        <div class="botones">
+          <button class="secundario" onclick="cargarProductos(false)">Ver todos</button>
+          <button class="secundario" onclick="cargarProductos(true)">Solo stock bajo</button>
+        </div>
+        <div id="tabla-productos"></div>
+      </div>
+    </section>
+
+    <!-- MOVIMIENTOS -->
+    <section id="tab-movimientos" class="tab oculto">
+      <div class="card">
+        <h2>Registrar movimiento</h2>
+        <div class="grid">
+          <div>
+            <label>Tipo</label>
+            <select id="m-tipo" onchange="ajustarCamposMovimiento()">
+              <option value="ENTRADA">ENTRADA</option>
+              <option value="SALIDA">SALIDA</option>
+              <option value="TRANSFERENCIA">TRANSFERENCIA</option>
+            </select>
+          </div>
+          <div id="m-origen-wrap">
+            <label>Bodega origen</label>
+            <select id="m-origen"></select>
+          </div>
+          <div id="m-destino-wrap">
+            <label>Bodega destino</label>
+            <select id="m-destino"></select>
+          </div>
+        </div>
+        <div class="grid">
+          <div>
+            <label>Producto</label>
+            <select id="m-producto"></select>
+          </div>
+          <div>
+            <label>Cantidad</label>
+            <input id="m-cantidad" type="number" min="1" placeholder="Cantidad" />
+          </div>
+        </div>
+        <div class="botones">
+          <button class="secundario" onclick="agregarLinea()">+ Agregar producto</button>
+        </div>
+        <div id="m-lineas"></div>
+        <div class="botones">
+          <button onclick="registrarMovimiento()">Registrar movimiento</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Historial de movimientos</h2>
+        <div class="grid">
+          <input type="datetime-local" id="desde" />
+          <input type="datetime-local" id="hasta" />
+        </div>
+        <div class="botones">
+          <button onclick="buscarMovimientos()">Buscar por rango</button>
+          <button class="secundario" onclick="limpiarRango()">Ver todos</button>
+        </div>
+        <div id="tabla-movimientos"></div>
+      </div>
+    </section>
+
+    <!-- USUARIOS (solo admin) -->
+    <section id="tab-usuarios" class="tab oculto">
+      <div class="card">
+        <h2 id="u-titulo">Nuevo usuario</h2>
+        <input type="hidden" id="u-id" />
+        <div class="grid">
+          <input id="u-username" placeholder="Usuario" />
+          <input id="u-password" type="password" placeholder="Contraseña" />
+          <select id="u-rol">
+            <option value="EMPLEADO">EMPLEADO</option>
+            <option value="ADMIN">ADMIN</option>
+          </select>
+        </div>
+        <p id="u-ayuda" class="nota"></p>
+        <div class="botones">
+          <button onclick="guardarUsuario()">Guardar</button>
+          <button class="secundario" onclick="limpiarUsuario()">Cancelar / Nuevo</button>
+        </div>
+      </div>
+      <div class="card"><h2>Usuarios</h2><div id="tabla-usuarios"></div></div>
+    </section>
+
+    <!-- AUDITORIAS (solo admin) -->
+    <section id="tab-auditorias" class="tab oculto">
+      <div class="card">
+        <h2>Auditorías</h2>
+        <div class="grid">
+          <input id="aud-usuario" placeholder="Usuario (opcional)" />
+          <select id="aud-tipo">
+            <option value="">-- Tipo --</option>
+            <option value="INSERTAR">INSERTAR</option>
+            <option value="ACTUALIZAR">ACTUALIZAR</option>
+            <option value="BORRAR">BORRAR</option>
+          </select>
+        </div>
+        <div class="botones">
+          <button onclick="cargarAuditorias()">Filtrar</button>
+          <button class="secundario" onclick="limpiarAuditorias()">Ver todas</button>
+        </div>
+        <div id="tabla-auditorias"></div>
+      </div>
+    </section>
+
+    <!-- RESUMEN (solo admin) -->
+    <section id="tab-resumen" class="tab oculto">
+      <div class="card">
+        <h2>Resumen general</h2>
+        <div id="resumen-cards" class="stats"></div>
+        <h2 style="margin-top:18px">Productos más movidos</h2>
+        <div id="resumen-top"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
