@@ -1,0 +1,21 @@
+package com.logitrack.dto.response;
+
+import com.logitrack.model.TipoMovimientoInventario;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.LocalDateTime;
+
+@Data @NoArgsConstructor @AllArgsConstructor
+public class MovimientoInventarioResponse {
+    private Long id;
+    private TipoMovimientoInventario tipo;
+    private Integer cantidad;
+    private LocalDateTime fecha;
+    private Long productoId;
+    private String productoNombre;
+    private Long bodegaId;
+    private String bodegaNombre;
+    private String descripcion;
+}
